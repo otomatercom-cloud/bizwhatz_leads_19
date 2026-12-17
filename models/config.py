@@ -29,7 +29,7 @@ class BizwhatzConfig(models.Model):
     # --- inbound options
     auto_create = fields.Boolean(string='Create leads from Bizwhatz', default=True)
     source_id = fields.Many2one('leads.sources', string='Lead Source', help='Source given to leads created from Bizwhatz. Created automatically if empty.')
-    default_quality = fields.Selection(selection=lambda s: s.env['leads.logic']._fields['lead_quality'].selection,
+    default_quality = fields.Selection(selection='_selection_lead_quality',
                                        string='Quality for new leads', default='new')
     use_executive_owner = fields.Boolean(string='Use Bizwhatz executive as Lead Owner',
                                          help='Match assignedExecutive.phoneNumber to an employee mobile / work phone. '
@@ -41,6 +41,11 @@ class BizwhatzConfig(models.Model):
                                        help='Leave empty to send every new lead (when enabled).')
 
     _company_uniq = models.Constraint('unique(company_id)', 'One Bizwhatz connection per company.')
+
+    @api.model
+    def _selection_lead_quality(self):
+        # lead_quality.selection may itself be a callable -> resolve via _description_selection
+        return self.env['leads.logic']._fields['lead_quality']._description_selection(self.env)
 
     @api.depends('webhook_token')
     def _compute_webhook_url(self):
